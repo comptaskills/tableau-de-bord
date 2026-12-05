@@ -244,7 +244,7 @@ function tileBody(t, d){
 }
 function renderTiles(){
   const T = data.tuiles || {};
-  $("tiles").innerHTML = TUILES.map(t => `<a class="tile" href="${esc(t.url)}" style="--c:${t.c}">${tileBody(t, T[t.cle])}<span class="t-arrow" aria-hidden="true">›</span></a>`).join("");
+  $("tiles").innerHTML = TUILES.map(t => `<a class="tile" href="${esc(t.url)}" target="_blank" rel="noopener" style="--c:${t.c}">${tileBody(t, T[t.cle])}<span class="t-arrow" aria-hidden="true">›</span></a>`).join("");
 }
 
 /* ---------- Routines ---------- */
