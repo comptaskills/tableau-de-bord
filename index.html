@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Tableau de bord central</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F8F7FC; --surface: #ffffff; --border: #e6e2f0;
+    --text: #1d1b26; --text2: #4a4658; --text3: #8a8698;
+    --pro: #6b02b6; --lanc: #cf54b4;
+    --jardin: #8FC4A0; --desenc: #9B8ED4; --reno: #F0A882;
+    --perso: #5f9f78;           /* agenda perso : vert du jardin, assombri pour rester lisible */
+    --routine: #5b8db8; --routine-soft: #e8f0f7;
+    --red: #c0392b; --orange: #d4600a; --green: #2d9e6b;
+    --radius: 14px; --radius-sm: 8px;
+    --shadow: 0 1px 4px rgba(40,30,80,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; font-size: 15px; }
+  h1, h2, .num, .tile .t-title { font-family: 'Nunito', system-ui, sans-serif; }
+  button, input { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--pro); outline-offset: 2px; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+  header h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.3px; }
+  header p { font-size: 0.82rem; color: var(--text3); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #last-refresh { font-size: 0.75rem; color: var(--text3); }
+  .btn { border-radius: var(--radius-sm); padding: 8px 14px; font-size: 0.85rem; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-main { background: var(--text); color: #fff; border: none; }
+  .btn-main:hover { opacity: .85; }
+  .btn-main.loading { opacity: .6; pointer-events: none; }
+  .btn-ghost { background: var(--surface); border: 1px solid var(--border); color: var(--text2); }
+  .btn-ghost:hover { border-color: var(--pro); }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  .btn-main.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } * { transition: none !important; } }
+
+  #config-box { background: var(--surface); border: 2px solid var(--pro); border-radius: var(--radius); padding: 20px; margin-bottom: 22px; display: none; }
+  #config-box.open { display: block; }
+  #config-box h3 { font-family: 'Nunito'; font-size: 1rem; margin-bottom: 8px; }
+  #config-box p { font-size: 0.82rem; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+  #config-box label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .4px; margin: 10px 0 4px; }
+  .config-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .config-input { flex: 1; min-width: 240px; width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.9rem; outline: none; min-height: 42px; }
+  .config-input:focus { border-color: var(--pro); }
+
+  .notice { background: var(--surface); border: 1px dashed var(--text3); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.82rem; color: var(--text2); margin-bottom: 18px; }
+  .notice.err { border-color: var(--red); color: var(--red); }
+
+  .section-label { font-family: 'Nunito'; font-size: 0.78rem; color: var(--text3); text-transform: uppercase; letter-spacing: .6px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .pill { background: var(--bg); color: var(--text2); border-radius: 100px; padding: 2px 10px; font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
+  .section-box { background: var(--surface); border-radius: var(--radius); padding: 18px 20px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; }
+
+  /* Bloc 1 — Tuiles */
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .tile { position: relative; display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px 16px 22px; box-shadow: var(--shadow); overflow: hidden; transition: transform .15s, box-shadow .2s; min-height: 132px; }
+  .tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+  .tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(40,30,80,0.12); }
+  .tile .t-title { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); }
+  .tile .num { font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin-top: 6px; color: var(--cv, var(--text)); font-variant-numeric: tabular-nums; }
+  .tile .num small { font-size: 0.9rem; font-weight: 700; color: var(--text2); margin-left: 4px; }
+  .tile .t-sub { font-size: 0.78rem; color: var(--text2); margin-top: 6px; line-height: 1.5; padding-right: 18px; }
+  .tile .t-sub b { color: var(--red); font-weight: 600; }
+  .tile .t-arrow { position: absolute; right: 14px; top: 14px; font-size: 1.2rem; color: var(--text3); }
+  .tile:hover .t-arrow { color: var(--text); }
+  .dots { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 0.75rem; color: var(--text2); }
+  .dots span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--d); margin-right: 4px; vertical-align: 0; }
+  .bar-track { background: #f3e6f0; border-radius: 100px; height: 8px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; border-radius: 100px; background: var(--lanc); }
+
+  /* Bloc 2 — Routines */
+  .rt-scroll { overflow-x: auto; }
+  .rt { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(7, minmax(38px, 1fr)); min-width: 520px; align-items: center; }
+  .rt .h { text-align: center; font-size: 0.72rem; font-weight: 600; color: var(--text3); text-transform: uppercase; padding: 0 0 8px; }
+  .rt .h.today { color: var(--routine); }
+  .rt .h.today span { background: var(--routine); color: #fff; border-radius: 100px; padding: 2px 8px; }
+  .rt .name { font-size: 0.88rem; font-weight: 500; padding: 8px 8px 8px 0; border-top: 1px solid var(--border); min-height: 46px; display: flex; flex-direction: column; justify-content: center; }
+  .rt .name small { font-size: 0.7rem; color: var(--text3); font-weight: 400; }
+  .rt .cell { border-top: 1px solid var(--border); min-height: 46px; display: flex; align-items: center; justify-content: center; }
+  .rt .cell.today { background: var(--routine-soft); }
+  .rt .wide { grid-column: span 7; justify-content: flex-start; padding-left: 6px; }
+  .chk { appearance: none; -webkit-appearance: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #c9d6e3; background: #fff; display: grid; place-items: center; transition: background .15s, border-color .15s; }
+  .chk::after { content: "✓"; color: #fff; font-weight: 700; font-size: 16px; opacity: 0; }
+  .chk:checked { background: var(--routine); border-color: var(--routine); }
+  .chk:checked::after { opacity: 1; }
+  .chk:hover { border-color: var(--routine); }
+  .chk:disabled { opacity: .5; }
+  .wide label { display: inline-flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--text2); cursor: pointer; min-height: 44px; }
+  .histo { display: flex; align-items: flex-end; gap: 6px; height: 96px; margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .histo .b { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .histo .b i { display: block; width: 100%; max-width: 26px; background: #c9d6e3; border-radius: 4px 4px 0 0; min-height: 3px; }
+  .histo .b.cur i { background: var(--routine); }
+  .histo .b span { font-size: 0.62rem; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .histo-title { font-size: 0.72rem; color: var(--text3); margin-top: 14px; }
+
+  /* Bloc 3 — Agenda */
+  .cal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
+  .cal-nav button { border: 1px solid var(--border); background: var(--surface); color: var(--text2); border-radius: var(--radius-sm); min-height: 34px; min-width: 34px; padding: 0 10px; font-weight: 600; font-size: 0.85rem; }
+  .cal-nav button:hover { border-color: var(--pro); }
+  .cal-nav button:disabled { opacity: .4; cursor: default; }
+  .cal-nav .cal-label { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--text2); margin-bottom: 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--d); margin-right: 6px; }
+  .legend .off { color: var(--text3); }
+  .cal-scroll { overflow-x: auto; }
+  .cal { min-width: 620px; display: grid; grid-template-columns: 38px repeat(7, minmax(0, 1fr)); }
+  .cal-head { position: sticky; top: 0; background: var(--surface); z-index: 3; text-align: center; padding: 0 2px 4px; border-bottom: 1px solid var(--border); }
+  .cal-head .dn { font-size: 0.68rem; font-weight: 600; color: var(--text3); text-transform: uppercase; }
+  .cal-head .dd { font-family: 'Nunito'; font-size: 0.98rem; font-weight: 800; color: var(--text2); line-height: 1.3; }
+  .cal-head.today .dd { background: var(--text); color: #fff; border-radius: 50%; width: 26px; height: 26px; line-height: 26px; margin: 0 auto; }
+  .cal-allday { border-bottom: 1px solid var(--border); padding: 3px 2px; min-height: 8px; display: flex; flex-direction: column; gap: 2px; }
+  .cal-allday .ad { background: color-mix(in srgb, var(--ec) 15%, #fff); border-left: 3px solid var(--ec); border-radius: 4px; padding: 2px 5px; font-size: 0.68rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-gut { position: relative; }
+  .cal-gut span { position: absolute; right: 5px; transform: translateY(-50%); font-size: 0.65rem; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .cal-day { position: relative; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, var(--border) 0, var(--border) 1px, transparent 1px, transparent var(--h)); }
+  .cal-day.today { background-color: rgba(107,2,182,0.03); }
+  .cal-day.weekend { background-color: rgba(230,226,240,0.35); }
+  .cev { position: absolute; border-radius: 4px; padding: 1px 4px; font-size: 0.68rem; line-height: 1.25; overflow: hidden; background: color-mix(in srgb, var(--ec) 15%, #fff); border-left: 3px solid var(--ec); color: var(--text); box-shadow: 0 1px 2px rgba(40,30,80,0.08); z-index: 1; }
+  .cev:hover { z-index: 2; box-shadow: 0 3px 10px rgba(40,30,80,0.18); }
+  .cev b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cev i { font-style: normal; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .cev.past { opacity: .55; }
+  .now-line { position: absolute; left: -1px; right: 0; height: 2px; background: var(--red); z-index: 2; pointer-events: none; }
+  .now-line::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+
+  .empty-msg { text-align: center; color: var(--text3); font-size: 0.85rem; padding: 16px 0; }
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--green); color: var(--green); padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 200; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+  #toast.show { opacity: 1; }
+  #toast.error { border-color: var(--red); color: var(--red); }
+
+  @media (max-width: 900px) { .tiles { grid-template-columns: minmax(0, 1fr); } .tile { min-height: 0; } }
+  @media (max-width: 600px) { body { padding: 12px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Tableau de bord central</h1>
+    <p id="today-label"></p>
+  </div>
+  <div class="header-right">
+    <span id="last-refresh">En attente de connexion…</span>
+    <button class="btn btn-ghost" id="cfg-btn" aria-expanded="false">⚙️ Connexion</button>
+    <button class="btn btn-main" id="btn-refresh"><span class="spinner"></span>↻ Actualiser</button>
+  </div>
+</header>
+
+<div id="config-box">
+  <h3>🔗 Connecter le Google Sheet « Tableau de bord central »</h3>
+  <p>Colle l'URL de l'application Web (Apps Script &gt; Déployer) et ta clé secrète (affichée dans le journal après avoir exécuté <strong>initialiser</strong>). Elles restent enregistrées sur cet appareil uniquement.</p>
+  <label for="api-url">URL de l'application Web</label>
+  <input type="url" id="api-url" class="config-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <label for="api-key">Clé secrète</label>
+  <div class="config-row">
+    <input type="password" id="api-key" class="config-input" placeholder="Clé secrète" autocomplete="off">
+    <button class="btn btn-main" id="save-cfg">Enregistrer et charger</button>
+  </div>
+</div>
+
+<div class="notice" id="notice" hidden></div>
+
+<!-- Bloc 1 : tuiles de navigation -->
+<nav aria-label="Tableaux de bord détaillés">
+  <div class="tiles" id="tiles"></div>
+</nav>
+
+<!-- Bloc 2 : routines -->
+<section class="section-box" aria-labelledby="h-rt">
+  <h2 class="section-label" id="h-rt"><span>🏠 Routines de la semaine</span><span class="pill" id="rt-count">—</span></h2>
+  <div class="rt-scroll"><div id="routines"></div></div>
+  <div class="histo-title" id="histo-title"></div>
+  <div class="histo" id="histo" aria-label="Historique des routines"></div>
+</section>
+
+<!-- Bloc 3 : agenda perso + pro -->
+<section class="section-box" aria-labelledby="h-cal">
+  <h2 class="section-label" id="h-cal"><span>📅 Agenda perso + pro</span>
+    <span class="cal-nav">
+      <button type="button" id="cal-prev" aria-label="Semaine précédente">‹</button>
+      <button type="button" id="cal-today">Cette semaine</button>
+      <button type="button" id="cal-next" aria-label="Semaine suivante">›</button>
+      <span class="cal-label" id="cal-label"></span>
+    </span></h2>
+  <div class="legend" id="legend"></div>
+  <div class="cal-scroll"><div id="calendar"></div></div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const KEY_URL = "tdb_api_url", KEY_CLE = "tdb_cle";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const apiUrl = () => store.get(KEY_URL), cle = () => store.get(KEY_CLE);
+let data = null, calWeek = 0;
+
+let tt; function toast(msg, err){ const t=$("toast"); t.textContent=msg; t.className="show"+(err?" error":""); clearTimeout(tt); tt=setTimeout(()=>t.className="",2600); }
+function notice(msg, err){ const n=$("notice"); if(!msg){ n.hidden=true; return; } n.textContent=msg; n.className="notice"+(err?" err":""); n.hidden=false; }
+
+/* ---------- Dates ---------- */
+const pad = n => String(n).padStart(2,"0");
+const isoDay = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseLocal = s => { const [d,t] = s.split("T"); const [y,m,j] = d.split("-").map(Number); const [h,mi] = (t||"00:00").split(":").map(Number); return new Date(y,m-1,j,h,mi); };
+function lundi(off){ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)+7*off); }
+const JOURS = ["lun","mar","mer","jeu","ven","sam","dim"];
+const jourIdx = () => (new Date().getDay()+6)%7;
+const euro = v => (v===undefined||v===null||isNaN(v)) ? "—" : Number(v).toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits: Number(v)%1 ? 2 : 0});
+const plur = (n, s, p) => n + " " + (n>1 ? (p||s+"s") : s);
+
+/* ---------- Tuiles : une ligne par sous-tableau de bord ---------- */
+const TUILES = [
+  { cle:"perso", titre:"🌿 Projets perso", url:"https://comptaskills.github.io/projet-perso/", c:"linear-gradient(var(--jardin), var(--desenc), var(--reno))", cv:"#3f7d57" },
+  { cle:"pro", titre:"💼 Pilotage pro", url:"https://comptaskills.github.io/pilotage-pro/", c:"var(--pro)", cv:"var(--pro)" },
+  { cle:"lancement", titre:"🚀 Lancement ComptaSkills", url:"https://comptaskills.github.io/lancement/", c:"var(--lanc)", cv:"var(--lanc)" }
+];
+const PROJETS = { jardin:["Jardin","var(--jardin)"], "désencombrement":["Désencombrement","var(--desenc)"], "réno":["Réno","var(--reno)"] };
+
+function tileBody(t, d){
+  if (!d) return `<div class="num">—</div><div class="t-sub">Indisponible pour le moment (accès au Sheet).</div>`;
+  if (t.cle === "perso"){
+    const pj = Object.entries(d.parProjet||{}).map(([k,n]) => { const p = PROJETS[k] || [k.charAt(0).toUpperCase()+k.slice(1), "var(--text3)"]; return `<span style="--d:${p[1]}">${esc(p[0])} ${n}</span>`; }).join("");
+    return `<div class="num">${d.enCours}<small>en cours</small></div>
+      <div class="t-sub">${plur(d.aFaire,"à faire","à faire")}${d.enPause?` · ${d.enPause} en pause`:""}</div>
+      ${pj?`<div class="dots">${pj}</div>`:""}`;
+  }
+  if (t.cle === "pro"){
+    const ca = d.ca7j!==null && d.ca7j!==undefined ? `CA 7 j : <strong>${euro(d.ca7j)}</strong>${d.sourceCa==="manuel"?" (saisi)":""}` : "CA 7 j : pas encore de donnée";
+    return `<div class="num">${d.attente}<small>en attente</small></div>
+      <div class="t-sub">${d.retard?`<b>${d.retard} en retard</b> · `:""}${d.cetteSemaine?`${d.cetteSemaine} cette semaine · `:""}${d.enCours?`${d.enCours} en cours`:"aucune en cours"}<br>${ca}</div>`;
+  }
+  const pct = typeof d.pct === "number" ? d.pct : 0;
+  return `<div class="num">${pct}<small>%</small></div>
+    <div class="bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement du lancement"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <div class="t-sub">${d.termine} sur ${d.total}${d.enCours?` · ${d.enCours} en cours`:""}${d.retard?` · <b>${d.retard} en retard</b>`:""}${d.bloque?` · ${d.bloque} bloquée${d.bloque>1?"s":""}`:""}</div>`;
+}
+function renderTiles(){
+  const T = data.tuiles || {};
+  $("tiles").innerHTML = TUILES.map(t => `<a class="tile" href="${esc(t.url)}" style="--c:${t.c};--cv:${t.cv}">
+    <div class="t-title">${esc(t.titre)}</div>${tileBody(t, T[t.cle])}<span class="t-arrow" aria-hidden="true">›</span></a>`).join("");
+}
+
+/* ---------- Routines ---------- */
+function renderRoutines(){
+  const R = data.routines_semaine;
+  if (!R){ $("routines").innerHTML = `<div class="empty-msg">Routines indisponibles pour le moment.</div>`; $("histo").innerHTML=""; return; }
+  const items = R.items || [];
+  const today = R.semaine === semCourante() ? jourIdx() : -1;
+  // Regroupe par routine (ID), dans l'ordre de la liste
+  const ordre = [], par = {};
+  items.forEach(it => { if (!par[it.id]) { par[it.id] = []; ordre.push(it.id); } par[it.id].push(it); });
+  const fait = items.filter(i=>i.fait).length;
+  $("rt-count").textContent = items.length ? `${fait} / ${items.length} cochées` : "—";
+  const dis = data.demo ? " disabled" : "";
+  let h = `<div class="rt"><div class="h" style="text-align:left">Routine</div>` + JOURS.map((j,i)=>`<div class="h${i===today?" today":""}"><span>${j}</span></div>`).join("");
+  ordre.forEach(id => {
+    const L = par[id], r0 = L[0];
+    const sous = r0.frequence==="quotidien" ? "chaque jour" : (r0.jour==="tous" ? "1 fois cette semaine" : "le " + ({lun:"lundi",mar:"mardi",mer:"mercredi",jeu:"jeudi",ven:"vendredi",sam:"samedi",dim:"dimanche"}[r0.jour]||r0.jour));
+    h += `<div class="name">${esc(r0.routine)}<small>${esc(sous)}</small></div>`;
+    const box = it => `<input type="checkbox" class="chk" data-l="${Number(it.ligne)}"${it.fait?" checked":""}${dis} aria-label="${esc(r0.routine)}${it.jour!=="tous"?" – "+esc(it.jour):""}">`;
+    if (r0.frequence==="hebdo" && r0.jour==="tous"){
+      h += `<div class="cell wide"><label>${box(r0)} ${r0.fait?"Fait cette semaine":"À faire un jour cette semaine"}</label></div>`;
+    } else {
+      JOURS.forEach((j,i) => { const it = L.find(x=>x.jour===j); h += `<div class="cell${i===today?" today":""}">${it?box(it):""}</div>`; });
+    }
+  });
+  h += `</div>`;
+  $("routines").innerHTML = ordre.length ? h : `<div class="empty-msg">Aucune routine active. Ajoute-les dans l'onglet « Liste routines » du Sheet.</div>`;
+
+  const H = R.historique || [];
+  $("histo-title").textContent = H.length > 1 ? `Historique : % de routines cochées par semaine (${H.length} dernières)` : "L'historique se construira semaine après semaine.";
+  $("histo").innerHTML = H.map(w => { const p = w.total ? Math.round(w.fait/w.total*100) : 0;
+    return `<div class="b${w.semaine===R.semaine?" cur":""}" title="Semaine ${esc(w.semaine.slice(-2))} : ${w.fait}/${w.total} (${p} %)"><span>${p}%</span><i style="height:${Math.max(3,p*0.6)}px"></i><span>S${esc(w.semaine.slice(-2))}</span></div>`; }).join("");
+}
+function semCourante(){
+  const d = new Date(); const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  t.setDate(t.getDate() - ((t.getDay()+6)%7) + 3);
+  const j4 = new Date(t.getFullYear(), 0, 4);
+  const n = 1 + Math.round(((t - j4)/864e5 - 3 + ((j4.getDay()+6)%7))/7);
+  return t.getFullYear() + "-W" + pad(n);
+}
+
+/* ---------- Agenda ---------- */
+const AG_COL = { pro:"var(--pro)", perso:"var(--perso)" };
+function renderLegend(){
+  const A = data.agendas || [];
+  $("legend").innerHTML = A.map(a => a.ok
+    ? `<span style="--d:${AG_COL[a.cle]||"var(--text3)"}">${esc(a.nom)}</span>`
+    : `<span class="off" style="--d:#ddd" title="${esc(a.info||"")}">${esc(a.nom)} : ${esc(a.info||"non disponible")}</span>`).join("");
+}
+function renderCal(){
+  const lim = data.calendar_semaines || {avant:2, apres:6};
+  calWeek = Math.max(-lim.avant, Math.min(lim.apres, calWeek));
+  $("cal-prev").disabled = calWeek <= -lim.avant; $("cal-next").disabled = calWeek >= lim.apres; $("cal-today").disabled = calWeek === 0;
+  const start = lundi(calWeek), end = new Date(start); end.setDate(start.getDate()+6);
+  const fmt = (d,o) => d.toLocaleDateString("fr-FR", o);
+  let label = start.getMonth()===end.getMonth() ? `${start.getDate()} – ${fmt(end,{day:"numeric",month:"long"})}` : `${fmt(start,{day:"numeric",month:"short"})} – ${fmt(end,{day:"numeric",month:"short"})}`;
+  if (calWeek===1) label = "Semaine prochaine · " + label;
+  const now = new Date(), todayIso = isoDay(now);
+  const days = [...Array(7)].map((_,i)=>{ const d=new Date(start); d.setDate(start.getDate()+i); return d; });
+  const isos = days.map(isoDay);
+  const ev = data.calendar_events || [];
+  const col = e => AG_COL[e.agenda] || "var(--text3)";
+  const timed = ev.filter(e=>!e.journee), allday = ev.filter(e=>e.journee);
+  let h0 = 8, h1 = 20;
+  timed.forEach(e=>{ if(!isos.includes(e.debut.slice(0,10))) return; const s=parseLocal(e.debut), f=parseLocal(e.fin);
+    h0 = Math.min(h0, s.getHours()); h1 = Math.max(h1, f.getDate()!==s.getDate() ? 24 : Math.ceil(f.getHours()+f.getMinutes()/60)); });
+  const H = 24, total = (h1-h0)*H;
+  const hasAllDay = allday.some(e => isos.some(i => e.debut.slice(0,10) <= i && i < e.fin.slice(0,10)));
+  let html = `<div class="cal" style="--h:${H}px"><div class="cal-head"></div>`;
+  days.forEach((d,i)=>{ html += `<div class="cal-head${isos[i]===todayIso?" today":""}"><div class="dn">${esc(fmt(d,{weekday:"short"}).replace(".",""))}</div><div class="dd">${d.getDate()}</div></div>`; });
+  if (hasAllDay){
+    html += `<div class="cal-allday"></div>`;
+    isos.forEach(i=>{ html += `<div class="cal-allday">${allday.filter(e=>e.debut.slice(0,10)<=i && i<e.fin.slice(0,10)).map(e=>`<div class="ad" style="--ec:${col(e)}" title="${esc(e.titre)}">${esc(e.titre)}</div>`).join("")}</div>`; });
+  }
+  html += `<div class="cal-gut" style="height:${total}px">` + [...Array(h1-h0)].map((_,k)=> k && (h0+k)%2===0 ? `<span style="top:${k*H}px">${h0+k}h</span>` : "").join("") + `</div>`;
+  isos.forEach((iso,i)=>{
+    const list = timed.filter(e=>e.debut.slice(0,10)===iso).map(e=>{ const s=parseLocal(e.debut), f=parseLocal(e.fin);
+      const a=(s.getHours()-h0)*60+s.getMinutes(); const b= f.getDate()!==s.getDate() ? (h1-h0)*60 : (f.getHours()-h0)*60+f.getMinutes();
+      return {e, a:Math.max(0,a), b:Math.min((h1-h0)*60, Math.max(b, a+20))}; }).sort((x,y)=>x.a-y.a||y.b-x.b);
+    let groupe=[], fin=-1; const groupes=[];
+    list.forEach(it=>{ if(it.a>=fin && groupe.length){ groupes.push(groupe); groupe=[]; } groupe.push(it); fin=Math.max(fin,it.b); });
+    if (groupe.length) groupes.push(groupe);
+    groupes.forEach(g=>{ const cols=[]; g.forEach(it=>{ let c=cols.findIndex(endC=>endC<=it.a); if(c<0){ c=cols.length; cols.push(0);} cols[c]=it.b; it.col=c; }); g.forEach(it=>it.n=cols.length); });
+    const wk = days[i].getDay()===0 || days[i].getDay()===6;
+    html += `<div class="cal-day${iso===todayIso?" today":""}${wk?" weekend":""}" style="height:${total}px">`;
+    list.forEach(it=>{ const e=it.e, top=it.a/60*H, hh=Math.max(14,(it.b-it.a)/60*H-1);
+      const past = parseLocal(e.fin) < now, w = 100/it.n;
+      const ag = (data.agendas||[]).find(a=>a.cle===e.agenda);
+      html += `<div class="cev${past?" past":""}" style="top:${top}px;height:${hh}px;left:calc(${it.col*w}% + 2px);width:calc(${w}% - 4px);--ec:${col(e)}" title="${esc(ag?ag.nom+" · ":"")}${esc(e.titre)} · ${esc(e.debut.slice(11,16))}–${esc(e.fin.slice(11,16))}${e.lieu?" · "+esc(e.lieu):""}">
+        <b>${esc(e.titre)}</b>${hh>30?`<i>${esc(e.debut.slice(11,16))}</i>`:""}</div>`; });
+    if (iso===todayIso){ const m=(now.getHours()-h0)*60+now.getMinutes(); if(m>=0 && m<=(h1-h0)*60) html += `<div class="now-line" style="top:${m/60*H}px"></div>`; }
+    html += `</div>`;
+  });
+  html += `</div>`;
+  const nbSem = timed.filter(e=>isos.includes(e.debut.slice(0,10))).length + allday.filter(e=>isos.some(i=>e.debut.slice(0,10)<=i && i<e.fin.slice(0,10))).length;
+  $("calendar").innerHTML = html;
+  $("cal-label").textContent = label + (nbSem ? ` · ${nbSem} rdv` : " · aucun rdv");
+}
+
+/* ---------- Données d'exemple (avant connexion) ---------- */
+function demo(){
+  const wd = o => { const x=lundi(0); x.setDate(x.getDate()+o); return isoDay(x); };
+  const sem = semCourante(), ti = jourIdx();
+  let l = 2; const items = [];
+  JOURS.forEach((j,i)=>items.push({ligne:l++,id:"1",routine:"Faire la vaisselle",frequence:"quotidien",jour:j,fait:i<ti}));
+  items.push({ligne:l++,id:"2",routine:"Passer l'aspirateur",frequence:"hebdo",jour:"tous",fait:false});
+  items.push({ligne:l++,id:"3",routine:"Faire une lessive",frequence:"hebdo",jour:"tous",fait:true});
+  items.push({ligne:l++,id:"4",routine:"Vider les poubelles",frequence:"hebdo",jour:"tous",fait:false});
+  items.push({ligne:l++,id:"5",routine:"Préparer les repas de la semaine",frequence:"hebdo",jour:"lun",fait:true});
+  return { ok:true, demo:true,
+    tuiles:{ perso:{aFaire:5,enCours:1,enPause:2,termine:3,total:11,parProjet:{jardin:4,"désencombrement":2}},
+             pro:{attente:6,enCours:2,retard:1,cetteSemaine:2,ca7j:347,sourceCa:"manuel"},
+             lancement:{pct:42,total:60,termine:25,enCours:6,bloque:1,retard:3} },
+    routines_semaine:{ semaine:sem, items, historique:[{semaine:"2026-W46",fait:6,total:11},{semaine:"2026-W47",fait:8,total:11},{semaine:"2026-W48",fait:5,total:11},{semaine:sem,fait:items.filter(i=>i.fait).length,total:items.length}] },
+    agendas:[{cle:"pro",nom:"Pro",ok:true},{cle:"perso",nom:"Perso",ok:true}],
+    calendar_semaines:{avant:2,apres:6},
+    calendar_events:[
+      {agenda:"pro",titre:"Formation logiciel — client",debut:wd(1)+"T09:00",fin:wd(1)+"T12:00",journee:false,duree_min:180,lieu:"Visio"},
+      {agenda:"perso",titre:"Dentiste",debut:wd(1)+"T17:30",fin:wd(1)+"T18:15",journee:false,duree_min:45,lieu:""},
+      {agenda:"pro",titre:"Tournage module 2",debut:wd(2)+"T14:00",fin:wd(2)+"T16:30",journee:false,duree_min:150,lieu:""},
+      {agenda:"perso",titre:"Courses + jardinerie",debut:wd(5)+"T10:00",fin:wd(5)+"T12:00",journee:false,duree_min:120,lieu:""},
+      {agenda:"pro",titre:"Cabinet",debut:wd(3)+"T08:30",fin:wd(3)+"T12:30",journee:false,duree_min:240,lieu:""},
+      {agenda:"perso",titre:"Anniversaire",debut:wd(6),fin:wd(7),journee:true,duree_min:1440,lieu:""},
+      {agenda:"pro",titre:"Point mensuel",debut:wd(8)+"T14:00",fin:wd(8)+"T15:00",journee:false,duree_min:60,lieu:""}] };
+}
+
+/* ---------- Réseau ---------- */
+async function post(body){
+  const r = await fetch(apiUrl(), {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(Object.assign({cle:cle()}, body))});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "Erreur serveur");
+  return j;
+}
+function render(){ renderTiles(); renderRoutines(); renderLegend(); renderCal(); }
+
+async function load(){
+  const btn=$("btn-refresh"); btn.classList.add("loading"); notice("");
+  if (!apiUrl() || !cle()){
+    data = demo(); render();
+    notice("Données d'exemple. Clique sur « ⚙️ Connexion » et colle l'URL de ton Apps Script et ta clé secrète.");
+    $("last-refresh").textContent = "Données d'exemple";
+    btn.classList.remove("loading"); return;
+  }
+  try {
+    const url = apiUrl() + (apiUrl().includes("?")?"&":"?") + "cle=" + encodeURIComponent(cle());
+    const j = await (await fetch(url)).json();
+    if (!j.ok) throw new Error(j.error || "Réponse invalide");
+    data = j; render();
+    if (j.erreurs && j.erreurs.length) notice("Une partie des données n'a pas pu être lue : " + j.erreurs.join(" · "), true);
+    $("last-refresh").textContent = "Mis à jour à " + (j.maj ? j.maj.slice(11,16) : "");
+  } catch(e){
+    if (!data){ data = demo(); render(); }
+    notice("Connexion impossible (" + e.message + "). Vérifie l'URL, la clé, et que le déploiement est accessible à « Tout le monde ».", true);
+  }
+  btn.classList.remove("loading");
+}
+
+/* ---------- Actions ---------- */
+$("routines").addEventListener("change", async e => {
+  const c = e.target.closest(".chk"); if (!c) return;
+  const ligne = Number(c.dataset.l), fait = c.checked;
+  const it = (data.routines_semaine.items||[]).find(x=>x.ligne===ligne);
+  c.disabled = true;
+  try {
+    await post({action:"cocherRoutine", ligne, fait});
+    if (it) it.fait = fait;
+    const H = data.routines_semaine.historique||[], cur = H.find(w=>w.semaine===data.routines_semaine.semaine);
+    if (cur) cur.fait += fait ? 1 : -1;
+    renderRoutines(); toast(fait ? "Fait ✓" : "Décoché");
+  } catch(err){ c.checked = !fait; c.disabled = false; toast("Erreur : " + err.message, true); }
+});
+$("cal-prev").addEventListener("click", ()=>{ calWeek--; renderCal(); });
+$("cal-next").addEventListener("click", ()=>{ calWeek++; renderCal(); });
+$("cal-today").addEventListener("click", ()=>{ calWeek=0; renderCal(); });
+$("cfg-btn").addEventListener("click", ()=>{ const c=$("config-box"), o=!c.classList.contains("open"); c.classList.toggle("open",o); $("cfg-btn").setAttribute("aria-expanded",String(o)); $("api-url").value=apiUrl(); $("api-key").value=cle(); });
+$("save-cfg").addEventListener("click", ()=>{
+  const u = $("api-url").value.trim(), k = $("api-key").value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { toast("Colle une URL Google Apps Script (…/exec)", true); return; }
+  if (!k) { toast("Colle ta clé secrète", true); return; }
+  store.set(KEY_URL,u); store.set(KEY_CLE,k); $("config-box").classList.remove("open"); toast("Connexion enregistrée"); load();
+});
+$("btn-refresh").addEventListener("click", load);
+$("today-label").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./, c=>c.toUpperCase());
+
+load();
+}
+</script>
+</body>
+</html>
