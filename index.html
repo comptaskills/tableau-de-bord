@@ -449,7 +449,7 @@ function demo(){
              lancement:{pct:42,total:60,termine:25,enCours:6,bloque:1,retard:3} },
     semaine_taches:{
       perso:[{tache:"Tailler les figuiers",projet:"jardin",statut:"en cours"},{tache:"Vider le placard du couloir",projet:"désencombrement maison",statut:"à faire"}],
-      pro:[{tache:"Relancer les inscrits du webinaire",statut:"à faire",deadline:wd(1),retard:true},{tache:"Tourner la vidéo du module 2",statut:"en cours",deadline:wd(5),retard:false},{tache:"Préparer le post Instagram",statut:"à faire",deadline:wd(6),retard:false}] },
+      pro:[{tache:"Relancer les inscrits du webinaire",statut:"à faire",deadline:wd(1),retard:true},{tache:"Tourner la vidéo du module 2",statut:"en cours",deadline:wd(5),retard:false},{tache:"Préparer le post Instagram",statut:"à faire",deadline:wd(6),retard:false},{tache:"Rédiger la page de vente",statut:"à faire",deadline:wd(3),retard:true,source:"lancement"}] },
     routines_semaine:{ semaine:sem, items, historique:[{semaine:"2026-W46",fait:6,total:11},{semaine:"2026-W47",fait:8,total:11},{semaine:"2026-W48",fait:5,total:11},{semaine:sem,fait:items.filter(i=>i.fait).length,total:items.length}] },
     agendas:[{cle:"pro",nom:"Pro",ok:true},{cle:"perso",nom:"Perso",ok:true},{cle:"objectif90",nom:"Objectif 90 jours",ok:true},{cle:"sport",nom:"Sport",ok:true}],
     calendar_semaines:{avant:2,apres:6},
@@ -485,10 +485,10 @@ function renderWeek(){
     : `<div class="vide">Rien de prévu. Coche « Cette semaine » sur une tâche dans Projets perso.</div>`;
   const pro = R === null || R === undefined
     ? `<div class="vide">Indisponible pour le moment.</div>`
-    : R.length ? `<ul>${R.map(t=>`<li style="--d:var(--des)"><i></i><span>${esc(t.tache)}</span><small class="${t.retard?"late":""}">${t.retard?"en retard":esc(fr(t.deadline))}</small></li>`).join("")}</ul>`
+    : R.length ? `<ul>${R.map(t=>`<li style="--d:${t.source==="lancement"?"var(--acc)":"var(--des)"}" title="${t.source==="lancement"?"Lancement ComptaSkills":"Pilotage pro"}"><i></i><span>${esc(t.tache)}</span><small class="${t.retard?"late":""}">${t.retard?"en retard":esc(fr(t.deadline))}</small></li>`).join("")}</ul>`
     : `<div class="vide">Aucune deadline pro cette semaine.</div>`;
   $("week").innerHTML = `<div><h3 style="--d:var(--jar)">Perso<a href="https://comptaskills.github.io/projet-perso/" target="_blank" rel="noopener">ouvrir ›</a></h3>${perso}</div>
-    <div><h3 style="--d:var(--des)">Pro<a href="https://comptaskills.github.io/pilotage-pro/" target="_blank" rel="noopener">ouvrir ›</a></h3>${pro}</div>`;
+    <div><h3 style="--d:var(--des)">Pro <small style="font-weight:400;color:var(--soft)">· <span style="color:var(--accD)">●</span> lancement</small><a href="https://comptaskills.github.io/pilotage-pro/" target="_blank" rel="noopener">ouvrir ›</a></h3>${pro}</div>`;
 }
 function render(){ renderTiles(); renderWeek(); renderRoutines(); renderLegend(); renderCal(); }
 
