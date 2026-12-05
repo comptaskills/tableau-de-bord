@@ -156,9 +156,9 @@ header{padding:24px 0 6px}
   .rt-card{padding:2px 8px 6px}
   .rt{min-width:0;grid-template-columns:minmax(140px,2.4fr) repeat(7,minmax(26px,1fr))}
   .rt .h{font-size:12px;padding:4px 0 4px}
-  .rt .name{font-size:14px;min-height:38px;padding:4px 6px 4px 0;line-height:1.25}
+  .rt .name{font-size:14px;min-height:34px;padding:4px 6px 4px 0;line-height:1.25}
   .rt .name small{font-size:12px}
-  .rt .cell{min-height:38px}
+  .rt .cell{min-height:34px}
   .chk{width:24px;height:24px;border-radius:7px}
   .chk::after{font-size:14px}
   .wide label{min-height:36px;font-size:13px;gap:8px}
@@ -178,6 +178,31 @@ header{padding:24px 0 6px}
 #pop .p-h{color:var(--ink2)}
 #pop .p-l{color:var(--soft);font-size:13px;margin-top:2px}
 .cev,.ad{cursor:pointer}
+/* Prévu cette semaine */
+.col{display:flex;flex-direction:column;gap:16px}
+.rt-right{display:inline-flex;align-items:center;gap:10px}
+.mini{display:inline-flex;align-items:flex-end;gap:3px;height:24px;cursor:help}
+.mini i{display:block;width:7px;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--jar) 45%,#fff)}
+.mini i.cur{background:var(--jar)}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.wk h3{font:600 13px Inter,sans-serif;color:var(--ink2);display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.wk h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--d)}
+.wk h3 a{margin-left:auto;font-weight:500;font-size:12px;color:var(--soft);text-decoration:none}
+.wk h3 a:hover{color:var(--accD);text-decoration:underline}
+.wk ul{list-style:none;max-height:128px;overflow:auto}
+.wk li{display:flex;align-items:baseline;gap:8px;padding:5px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.3}
+.wk li:first-child{border-top:0}
+.wk li i{width:8px;height:8px;border-radius:50%;background:var(--d);flex:none;transform:translateY(-1px)}
+.wk li span{flex:1}
+.wk li small{font-size:12px;color:var(--soft);white-space:nowrap}
+.wk li small.late{color:var(--late);font-weight:600}
+.wk .vide{font-size:13px;color:var(--soft);padding:4px 2px}
+@media(min-width:1000px){
+  .histo-title{display:none}
+  .histo{height:62px;margin-top:8px}
+  .histo .b span{font-size:10px}
+}
+@media(max-width:600px){.wk{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -212,12 +237,16 @@ header{padding:24px 0 6px}
 
 <!-- Bloc 2 : routines -->
 <div class="main">
-<section class="section-box routines" aria-labelledby="h-rt">
-  <h2 class="section-label" id="h-rt"><span>Routines de la semaine</span><span class="pill" id="rt-count">—</span></h2>
-  <div class="rt-card"><div class="rt-scroll"><div id="routines"></div></div></div>
-  <div class="histo-title" id="histo-title"></div>
-  <div class="histo" id="histo" aria-label="Historique des routines"></div>
+<div class="col">
+<section class="section-box week" aria-labelledby="h-wk">
+  <h2 class="section-label" id="h-wk"><span>Prévu cette semaine</span><span class="pill" id="wk-count">—</span></h2>
+  <div class="wk" id="week"></div>
 </section>
+<section class="section-box routines" aria-labelledby="h-rt">
+  <h2 class="section-label" id="h-rt"><span>Routines de la semaine</span><span class="rt-right"><span class="mini" id="histo" role="img"></span><span class="pill" id="rt-count">—</span></span></h2>
+  <div class="rt-card"><div class="rt-scroll"><div id="routines"></div></div></div>
+</section>
+</div>
 
 <!-- Bloc 3 : agenda perso + pro -->
 <section class="section-box cal-box" aria-labelledby="h-cal">
@@ -323,9 +352,10 @@ function renderRoutines(){
   $("routines").innerHTML = ordre.length ? h : `<div class="empty-msg">Aucune routine active. Ajoute-les dans l'onglet « Liste routines » du Sheet.</div>`;
 
   const H = R.historique || [];
-  $("histo-title").textContent = H.length > 1 ? `Historique : % de routines cochées par semaine (${H.length} dernières)` : "L'historique se construira semaine après semaine.";
-  $("histo").innerHTML = H.map(w => { const p = w.total ? Math.round(w.fait/w.total*100) : 0;
-    return `<div class="b${w.semaine===R.semaine?" cur":""}" title="Semaine ${esc(w.semaine.slice(-2))} : ${w.fait}/${w.total} (${p} %)"><span>${p}%</span><i style="height:${Math.max(3,p*0.6)}px"></i><span>S${esc(w.semaine.slice(-2))}</span></div>`; }).join("");
+  const pc = w => w.total ? Math.round(w.fait/w.total*100) : 0;
+  const lib = H.length > 1 ? "Historique, % de routines cochées : " + H.map(w=>`S${w.semaine.slice(-2)} ${pc(w)} %`).join(", ") : "L'historique se construira semaine après semaine";
+  $("histo").title = lib; $("histo").setAttribute("aria-label", lib);
+  $("histo").innerHTML = H.length > 1 ? H.map(w => `<i class="${w.semaine===R.semaine?"cur":""}" style="height:${Math.max(8,pc(w))}%"></i>`).join("") : "";
 }
 function semCourante(){
   const d = new Date(); const t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -417,6 +447,9 @@ function demo(){
     tuiles:{ perso:{aFaire:5,enCours:1,enPause:2,termine:3,total:11,parProjet:{jardin:4,"désencombrement maison":2}},
              pro:{attente:6,enCours:2,retard:1,cetteSemaine:2,ca7j:347,sourceCa:"manuel"},
              lancement:{pct:42,total:60,termine:25,enCours:6,bloque:1,retard:3} },
+    semaine_taches:{
+      perso:[{tache:"Tailler les figuiers",projet:"jardin",statut:"en cours"},{tache:"Vider le placard du couloir",projet:"désencombrement maison",statut:"à faire"}],
+      pro:[{tache:"Relancer les inscrits du webinaire",statut:"à faire",deadline:wd(1),retard:true},{tache:"Tourner la vidéo du module 2",statut:"en cours",deadline:wd(5),retard:false},{tache:"Préparer le post Instagram",statut:"à faire",deadline:wd(6),retard:false}] },
     routines_semaine:{ semaine:sem, items, historique:[{semaine:"2026-W46",fait:6,total:11},{semaine:"2026-W47",fait:8,total:11},{semaine:"2026-W48",fait:5,total:11},{semaine:sem,fait:items.filter(i=>i.fait).length,total:items.length}] },
     agendas:[{cle:"pro",nom:"Pro",ok:true},{cle:"perso",nom:"Perso",ok:true},{cle:"objectif90",nom:"Objectif 90 jours",ok:true},{cle:"sport",nom:"Sport",ok:true}],
     calendar_semaines:{avant:2,apres:6},
@@ -439,7 +472,25 @@ async function post(body){
   if (!j.ok) throw new Error(j.error || "Erreur serveur");
   return j;
 }
-function render(){ renderTiles(); renderRoutines(); renderLegend(); renderCal(); }
+
+/* ---------- Prévu cette semaine (lecture seule) ---------- */
+function renderWeek(){
+  const W = data.semaine_taches || {}, P = W.perso, R = W.pro;
+  const n = (P||[]).length + (R||[]).length;
+  $("wk-count").textContent = n ? plur(n, "tâche") : "—";
+  const fr = iso => parseLocal(iso).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric"}).replace(".","");
+  const perso = P === null || P === undefined
+    ? `<div class="vide">Indisponible pour le moment.</div>`
+    : P.length ? `<ul>${P.map(t=>{ const p = projet(t.projet); return `<li style="--d:${p[1]}"><i></i><span>${esc(t.tache)}</span>${t.statut==="en cours"?"<small>en cours</small>":""}</li>`; }).join("")}</ul>`
+    : `<div class="vide">Rien de prévu. Coche « Cette semaine » sur une tâche dans Projets perso.</div>`;
+  const pro = R === null || R === undefined
+    ? `<div class="vide">Indisponible pour le moment.</div>`
+    : R.length ? `<ul>${R.map(t=>`<li style="--d:var(--des)"><i></i><span>${esc(t.tache)}</span><small class="${t.retard?"late":""}">${t.retard?"en retard":esc(fr(t.deadline))}</small></li>`).join("")}</ul>`
+    : `<div class="vide">Aucune deadline pro cette semaine.</div>`;
+  $("week").innerHTML = `<div><h3 style="--d:var(--jar)">Perso<a href="https://comptaskills.github.io/projet-perso/" target="_blank" rel="noopener">ouvrir ›</a></h3>${perso}</div>
+    <div><h3 style="--d:var(--des)">Pro<a href="https://comptaskills.github.io/pilotage-pro/" target="_blank" rel="noopener">ouvrir ›</a></h3>${pro}</div>`;
+}
+function render(){ renderTiles(); renderWeek(); renderRoutines(); renderLegend(); renderCal(); }
 
 async function load(){
   const btn=$("btn-refresh"); btn.classList.add("spin"); notice("");
