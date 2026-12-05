@@ -133,6 +133,43 @@ header{padding:24px 0 6px}
 #toast.error{background:var(--late)}
 
 @media(max-width:900px){.tiles{grid-template-columns:minmax(0,1fr)}}
+/* ---- Vue d'ensemble sur un seul écran (ordinateur) ---- */
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.main .section-box{margin-bottom:0}
+@media(min-width:1000px){
+  .wrap{max-width:1500px;padding-bottom:16px}
+  header{padding:14px 0 2px}
+  .top h1{font-size:28px}
+  .sub{margin:2px 0 12px;font-size:14px}
+  .ibtn{min-height:38px}
+  .notice{margin-bottom:10px;padding:6px 12px}
+  .tiles{margin-bottom:14px;gap:12px}
+  .tile{grid-template-columns:62px minmax(0,1fr);gap:12px;padding:10px 28px 10px 16px}
+  .tile h3{font-size:17px;margin-bottom:2px}
+  .badge-num,.ring,.ring svg{width:62px;height:62px}
+  .badge-num .num{font-size:22px}
+  .badge-num small{font-size:10px;margin-top:0}
+  .ring b{font-size:16px}
+  .dots{margin-top:2px}
+  .section-box{padding:12px 16px}
+  .section-label{font-size:18px;margin-bottom:8px}
+  .rt-card{padding:2px 8px 6px}
+  .rt{min-width:0;grid-template-columns:minmax(140px,2.4fr) repeat(7,minmax(26px,1fr))}
+  .rt .h{font-size:12px;padding:4px 0 4px}
+  .rt .name{font-size:14px;min-height:38px;padding:4px 6px 4px 0;line-height:1.25}
+  .rt .name small{font-size:12px}
+  .rt .cell{min-height:38px}
+  .chk{width:24px;height:24px;border-radius:7px}
+  .chk::after{font-size:14px}
+  .wide label{min-height:36px;font-size:13px;gap:8px}
+  .histo-title{margin-top:10px;font-size:13px}
+  .histo{height:70px;margin-top:4px;padding:6px 8px}
+  .cal-nav button{min-height:34px;min-width:34px}
+  .cal-nav{font-size:14px}
+  .legend{margin-bottom:6px;font-size:13px}
+  .cal{min-width:0}
+}
+@media(max-width:999px){.main{grid-template-columns:minmax(0,1fr)}.main .section-box{margin-bottom:20px}}
 </style>
 </head>
 <body>
@@ -166,6 +203,7 @@ header{padding:24px 0 6px}
 </nav>
 
 <!-- Bloc 2 : routines -->
+<div class="main">
 <section class="section-box routines" aria-labelledby="h-rt">
   <h2 class="section-label" id="h-rt"><span>Routines de la semaine</span><span class="pill" id="rt-count">—</span></h2>
   <div class="rt-card"><div class="rt-scroll"><div id="routines"></div></div></div>
@@ -174,7 +212,7 @@ header{padding:24px 0 6px}
 </section>
 
 <!-- Bloc 3 : agenda perso + pro -->
-<section class="section-box" aria-labelledby="h-cal">
+<section class="section-box cal-box" aria-labelledby="h-cal">
   <h2 class="section-label" id="h-cal"><span>Agenda perso + pro</span>
     <span class="cal-nav">
       <button type="button" id="cal-prev" aria-label="Semaine précédente">‹</button>
@@ -185,6 +223,7 @@ header{padding:24px 0 6px}
   <div class="legend" id="legend"></div>
   <div class="cal-scroll"><div id="calendar"></div></div>
 </section>
+</div>
 </div>
 <div id="toast" role="status"></div>
 
@@ -262,11 +301,11 @@ function renderRoutines(){
   let h = `<div class="rt"><div class="h" style="text-align:left">Routine</div>` + JOURS.map((j,i)=>`<div class="h${i===today?" today":""}"><span>${j}</span></div>`).join("");
   ordre.forEach(id => {
     const L = par[id], r0 = L[0];
-    const sous = r0.frequence==="quotidien" ? "chaque jour" : (r0.jour==="tous" ? "1 fois cette semaine" : "le " + ({lun:"lundi",mar:"mardi",mer:"mercredi",jeu:"jeudi",ven:"vendredi",sam:"samedi",dim:"dimanche"}[r0.jour]||r0.jour));
+    const sous = r0.frequence==="quotidien" ? "chaque jour" : (r0.jour==="tous" ? "1 fois / semaine" : "le " + ({lun:"lundi",mar:"mardi",mer:"mercredi",jeu:"jeudi",ven:"vendredi",sam:"samedi",dim:"dimanche"}[r0.jour]||r0.jour));
     h += `<div class="name">${esc(r0.routine)}<small>${esc(sous)}</small></div>`;
     const box = it => `<input type="checkbox" class="chk" data-l="${Number(it.ligne)}"${it.fait?" checked":""}${dis} aria-label="${esc(r0.routine)}${it.jour!=="tous"?" – "+esc(it.jour):""}">`;
     if (r0.frequence==="hebdo" && r0.jour==="tous"){
-      h += `<div class="cell wide"><label>${box(r0)} ${r0.fait?"Fait cette semaine":"À faire un jour cette semaine"}</label></div>`;
+      h += `<div class="cell wide"><label>${box(r0)} ${r0.fait?"Fait cette semaine":"À faire cette semaine"}</label></div>`;
     } else {
       JOURS.forEach((j,i) => { const it = L.find(x=>x.jour===j); h += `<div class="cell${i===today?" today":""}">${it?box(it):""}</div>`; });
     }
@@ -314,7 +353,14 @@ function renderCal(){
   let h0 = 8, h1 = 20;
   timed.forEach(e=>{ if(!isos.includes(e.debut.slice(0,10))) return; const s=parseLocal(e.debut), f=parseLocal(e.fin);
     h0 = Math.min(h0, s.getHours()); h1 = Math.max(h1, f.getDate()!==s.getDate() ? 24 : Math.ceil(f.getHours()+f.getMinutes()/60)); });
-  const H = 24, total = (h1-h0)*H;
+  // Hauteur d'une heure : sur ordinateur, on fait tenir la journée dans l'écran.
+  let H = 24;
+  if (innerWidth >= 1000){
+    const top = $("calendar").getBoundingClientRect().top + scrollY;
+    const dispo = innerHeight - top - 30 - 46 - (allday.length ? 26 : 0);
+    H = Math.max(14, Math.min(34, Math.floor(dispo / (h1-h0))));
+  }
+  const total = (h1-h0)*H;
   const hasAllDay = allday.some(e => isos.some(i => e.debut.slice(0,10) <= i && i < e.fin.slice(0,10)));
   let html = `<div class="cal" style="--h:${H}px"><div class="cal-head"></div>`;
   days.forEach((d,i)=>{ html += `<div class="cal-head${isos[i]===todayIso?" today":""}"><div class="dn">${esc(fmt(d,{weekday:"short"}).replace(".",""))}</div><div class="dd">${d.getDate()}</div></div>`; });
@@ -356,7 +402,7 @@ function demo(){
   items.push({ligne:l++,id:"2",routine:"Passer l'aspirateur",frequence:"hebdo",jour:"tous",fait:false});
   items.push({ligne:l++,id:"3",routine:"Faire une lessive",frequence:"hebdo",jour:"tous",fait:true});
   items.push({ligne:l++,id:"4",routine:"Vider les poubelles",frequence:"hebdo",jour:"tous",fait:false});
-  items.push({ligne:l++,id:"5",routine:"Préparer les repas de la semaine",frequence:"hebdo",jour:"lun",fait:true});
+  items.push({ligne:l++,id:"6",routine:"Faire les courses",frequence:"hebdo",jour:"tous",fait:true});
   return { ok:true, demo:true,
     tuiles:{ perso:{aFaire:5,enCours:1,enPause:2,termine:3,total:11,parProjet:{jardin:4,"désencombrement maison":2}},
              pro:{attente:6,enCours:2,retard:1,cetteSemaine:2,ca7j:347,sourceCa:"manuel"},
@@ -432,6 +478,7 @@ $("save-cfg").addEventListener("click", ()=>{
   store.set(KEY_URL,u); store.set(KEY_CLE,k); $("config-box").classList.remove("open"); toast("Connexion enregistrée"); load();
 });
 $("btn-refresh").addEventListener("click", load);
+let rz; addEventListener("resize", ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (data) renderCal(); }, 150); });
 $("today-label").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./, c=>c.toUpperCase());
 
 load();
