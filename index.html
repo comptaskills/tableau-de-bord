@@ -184,12 +184,17 @@ header{padding:24px 0 6px}
 .mini{display:inline-flex;align-items:flex-end;gap:3px;height:24px;cursor:help}
 .mini i{display:block;width:7px;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--jar) 45%,#fff)}
 .mini i.cur{background:var(--jar)}
-.wk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.wk h3{font:600 13px Inter,sans-serif;color:var(--ink2);display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.wk h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--d)}
+.section-box.week{background:color-mix(in srgb,var(--des) 16%,#fff);border-color:transparent}
+.week .pill{background:rgba(255,255,255,.75)}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.wk-col{background:#fff;border-radius:12px;border-top:4px solid var(--d);padding:8px 10px 6px;min-width:0}
+.wk h3{font:600 14px Inter,sans-serif;color:var(--ink);display:flex;align-items:center;gap:8px;margin:0 -10px 4px;padding:0 10px 6px;border-bottom:1px solid var(--line)}
+.wk h3 .tag{font-size:12px;font-weight:600;color:#fff;background:var(--dd);border-radius:99px;padding:1px 10px}
+.wk h3 .leg{font-weight:400;font-size:12px;color:var(--soft);display:inline-flex;align-items:center;gap:4px}
+.wk h3 .leg::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
 .wk h3 a{margin-left:auto;font-weight:500;font-size:12px;color:var(--soft);text-decoration:none}
 .wk h3 a:hover{color:var(--accD);text-decoration:underline}
-.wk ul{list-style:none;max-height:128px;overflow:auto}
+.wk ul{list-style:none;max-height:232px;overflow:auto}
 .wk li{display:flex;align-items:baseline;gap:8px;padding:5px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.3}
 .wk li:first-child{border-top:0}
 .wk li i{width:8px;height:8px;border-radius:50%;background:var(--d);flex:none;transform:translateY(-1px)}
@@ -487,10 +492,19 @@ function renderWeek(){
     ? `<div class="vide">Indisponible pour le moment.</div>`
     : R.length ? `<ul>${R.map(t=>`<li style="--d:${t.source==="lancement"?"var(--acc)":"var(--des)"}" title="${t.source==="lancement"?"Lancement ComptaSkills":"Pilotage pro"}"><i></i><span>${esc(t.tache)}</span><small class="${t.retard?"late":""}">${t.retard?"en retard":esc(fr(t.deadline))}</small></li>`).join("")}</ul>`
     : `<div class="vide">Aucune deadline pro cette semaine.</div>`;
-  $("week").innerHTML = `<div><h3 style="--d:var(--jar)">Perso<a href="https://comptaskills.github.io/projet-perso/" target="_blank" rel="noopener">ouvrir ›</a></h3>${perso}</div>
-    <div><h3 style="--d:var(--des)">Pro <small style="font-weight:400;color:var(--soft)">· <span style="color:var(--accD)">●</span> lancement</small><a href="https://comptaskills.github.io/pilotage-pro/" target="_blank" rel="noopener">ouvrir ›</a></h3>${pro}</div>`;
+  $("week").innerHTML = `<div class="wk-col" style="--d:var(--jar)"><h3 style="--dd:#6FAE84"><span class="tag">Perso</span>${P&&P.length?plur(P.length,"tâche"):""}<a href="https://comptaskills.github.io/projet-perso/" target="_blank" rel="noopener">ouvrir ›</a></h3>${perso}</div>
+    <div class="wk-col" style="--d:var(--des)"><h3 style="--dd:#8A7CCB"><span class="tag">Pro</span><span class="leg">lancement</span><a href="https://comptaskills.github.io/pilotage-pro/" target="_blank" rel="noopener">ouvrir ›</a></h3>${pro}</div>`;
 }
-function render(){ renderTiles(); renderWeek(); renderRoutines(); renderLegend(); renderCal(); }
+// Sur ordinateur : la liste fait jusqu'à ~5 tâches, mais rétrécit si l'écran est trop court pour tout voir sans défiler.
+function ajusterSemaine(){
+  const uls = [...document.querySelectorAll(".wk ul")];
+  uls.forEach(u => u.style.maxHeight = "");
+  if (innerWidth < 1000 || !uls.length) return;
+  const col = document.querySelector(".main .col");
+  const deborde = col.getBoundingClientRect().bottom + scrollY - (innerHeight - 12);
+  if (deborde > 0) uls.forEach(u => u.style.maxHeight = Math.max(90, 232 - deborde) + "px");
+}
+function render(){ renderTiles(); renderWeek(); renderRoutines(); renderLegend(); renderCal(); ajusterSemaine(); renderCal(); }
 
 async function load(){
   const btn=$("btn-refresh"); btn.classList.add("spin"); notice("");
@@ -525,7 +539,7 @@ $("routines").addEventListener("change", async e => {
     if (it) it.fait = fait;
     const H = data.routines_semaine.historique||[], cur = H.find(w=>w.semaine===data.routines_semaine.semaine);
     if (cur) cur.fait += fait ? 1 : -1;
-    renderRoutines(); toast(fait ? "Fait ✓" : "Décoché");
+    renderRoutines(); ajusterSemaine(); toast(fait ? "Fait ✓" : "Décoché");
   } catch(err){ c.checked = !fait; c.disabled = false; toast("Erreur : " + err.message, true); }
 });
 $("cal-prev").addEventListener("click", ()=>{ calWeek--; renderCal(); });
@@ -539,7 +553,7 @@ $("save-cfg").addEventListener("click", ()=>{
   store.set(KEY_URL,u); store.set(KEY_CLE,k); $("config-box").classList.remove("open"); toast("Connexion enregistrée"); load();
 });
 $("btn-refresh").addEventListener("click", load);
-let rz; addEventListener("resize", ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (data) renderCal(); }, 150); });
+let rz; addEventListener("resize", ()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if (data) { ajusterSemaine(); renderCal(); } }, 150); });
 $("today-label").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./, c=>c.toUpperCase());
 
 /* ---------- Fiche rendez-vous : survol, clic ou focus clavier ---------- */
